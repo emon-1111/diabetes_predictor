@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DiabCheck — Risk Screening</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #08080a; --surface: #0f0f12; --surface2: #141418; --surface3: #1c1c22;
+            --border: rgba(255,255,255,0.06); --border-hi: rgba(255,255,255,0.12);
+            --text: #eeeae3; --muted: rgba(238,234,227,0.4); --muted2: rgba(238,234,227,0.2);
+            --accent: #e8573c; --accent-hi: #ef7055; --accent-lo: rgba(232,87,60,0.12);
+            --accent-glow: rgba(232,87,60,0.25);
+            --safe: #3ec48a; --safe-lo: rgba(62,196,138,0.1); --safe-glow: rgba(62,196,138,0.2);
+            --warn: #f0a14a; --warn-lo: rgba(240,161,74,0.12);
+            --radius: 14px;
+        }
+        body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; -webkit-font-smoothing:antialiased; }
+
+        nav { position:sticky;top:0;z-index:100; background:rgba(8,8,10,0.9); backdrop-filter:blur(20px); border-bottom:1px solid var(--border); padding:0 40px; height:58px; display:flex; align-items:center; justify-content:space-between; }
+        .logo { font-family:'DM Serif Display',serif; font-size:19px; color:var(--text); text-decoration:none; }
+        .logo b { color:var(--accent); font-style:italic; font-weight:400; }
+        .nav-link { display:flex;align-items:center;gap:6px; font-size:13px;font-weight:500; color:var(--muted);text-decoration:none; transition:color .2s; }
+        .nav-link:hover { color:var(--text); }
+
+        .shell { max-width:680px; margin:0 auto; padding:48px 24px 80px; }
+        .pg-head { margin-bottom:32px; }
+        .pg-eyebrow { display:inline-flex;align-items:center;gap:7px; font-size:11px;font-weight:600; letter-spacing:1.8px;text-transform:uppercase; color:var(--accent); margin-bottom:14px; }
+        .dot-pulse { width:5px;height:5px;border-radius:50%;background:var(--accent); animation:blink 2s ease-in-out infinite; }
+        @keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+        .pg-head h1 { font-family:'DM Serif Display',serif; font-size:36px; letter-spacing:-1px; line-height:1.08; margin-bottom:10px; }
+        .pg-head h1 em { font-style:italic; color:var(--accent); }
+        .pg-sub { font-size:14px;font-weight:300; color:var(--muted);line-height:1.7; }
+
+        .card { background:var(--surface); border:1px solid var(--border); border-radius:20px; overflow:hidden; margin-bottom:12px; }
+        .card-section { padding:24px 28px; border-bottom:1px solid var(--border); }
+        .card-section:last-of-type { border-bottom:none; }
+        .section-eyebrow { display:flex;align-items:center;gap:10px; font-size:10px;font-weight:700; letter-spacing:2px;text-transform:uppercase; color:var(--accent); margin-bottom:20px; }
+        .section-eyebrow::after { content:'';flex:1;height:1px;background:var(--border); }
+
+        .row { display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px; }
+        .row.one { grid-template-columns:1fr; }
+        .row:last-child { margin-bottom:0; }
+        .fg { display:flex;flex-direction:column;gap:6px; }
+        label { font-size:12px;font-weight:600;color:var(--text);letter-spacing:.2px; }
+        .hint { font-size:11px;color:var(--muted2); }
+
+        input, select { width:100%; padding:11px 14px; background:var(--surface3); border:1.5px solid var(--border-hi); border-radius:var(--radius); font-size:14px; font-family:'DM Sans',sans-serif; color:var(--text); outline:none; transition:border-color .18s,box-shadow .18s; appearance:none;-webkit-appearance:none; }
+        input::placeholder { color:var(--muted2); }
+        input:focus, select:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-lo); }
+        select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(238,234,227,0.3)' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 13px center; background-color:var(--surface3); padding-right:34px; cursor:pointer; }
+        select option { background:#1c1c22; }
+
+        .ht-group { display:flex;gap:8px; }
+        .ht-wrap { flex:1;display:flex;align-items:center; background:var(--surface3); border:1.5px solid var(--border-hi); border-radius:var(--radius); overflow:hidden; transition:border-color .18s,box-shadow .18s; }
+        .ht-wrap:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-lo); }
+        .ht-wrap input { border:none;border-radius:0;background:transparent;flex:1;min-width:0; }
+        .ht-wrap input:focus { box-shadow:none;border-color:transparent; }
+        .ht-unit { font-size:11px;font-weight:600; color:var(--muted2); padding:0 11px; border-left:1px solid var(--border); height:100%;display:flex;align-items:center; white-space:nowrap; background:rgba(255,255,255,0.02); }
+
+        .opt-tag { display:inline-block; font-size:10px;font-weight:500; color:var(--muted2); background:var(--surface3); border:1px solid var(--border-hi); padding:2px 8px;border-radius:100px; margin-left:6px;vertical-align:middle; }
+
+        .form-foot { padding:20px 28px; background:rgba(0,0,0,0.25); border-top:1px solid var(--border); }
+        .btn-submit { width:100%; padding:14px; background:var(--accent); color:#fff;border:none; border-radius:var(--radius); font-size:14px;font-weight:600; font-family:'DM Sans',sans-serif; cursor:pointer; display:flex;align-items:center;justify-content:center;gap:8px; transition:background .18s,transform .18s,box-shadow .18s; }
+        .btn-submit:hover { background:#d44530; transform:translateY(-1px); box-shadow:0 10px 28px var(--accent-glow); }
+        .form-note { text-align:center;font-size:11px;color:var(--muted2);margin-top:10px; }
+        .err { background:var(--accent-lo); border:1px solid rgba(232,87,60,0.3); border-radius:var(--radius); padding:14px 18px; margin-bottom:20px; font-size:13px;color:var(--accent); }
+
+        /* ── RESULT ── */
+        .result-wrap { max-width:680px;margin:0 auto;padding:48px 24px 80px; }
+        .r-hero { position:relative; border-radius:24px; border:1px solid var(--border); overflow:hidden; text-align:center; padding:56px 40px 48px; margin-bottom:14px; background:var(--surface); }
+        .r-hero::before { content:'';position:absolute;inset:0;opacity:.35;pointer-events:none; }
+        .r-hero.danger { border-top:2px solid var(--accent); }
+        .r-hero.danger::before { background:radial-gradient(ellipse at 50% -20%,rgba(232,87,60,.18) 0%,transparent 60%); }
+        .r-hero.warn   { border-top:2px solid var(--warn); }
+        .r-hero.warn::before   { background:radial-gradient(ellipse at 50% -20%,rgba(240,161,74,.18) 0%,transparent 60%); }
+        .r-hero.safe   { border-top:2px solid var(--safe); }
+        .r-hero.safe::before   { background:radial-gradient(ellipse at 50% -20%,rgba(62,196,138,.14) 0%,transparent 60%); }
+
+        .r-icon { display:inline-flex;align-items:center;justify-content:center; width:72px;height:72px; border-radius:50%;font-size:32px; margin-bottom:20px; position:relative;z-index:1; }
+        .r-icon.danger { background:var(--accent-lo);border:1px solid rgba(232,87,60,.25); }
+        .r-icon.warn   { background:var(--warn-lo);  border:1px solid rgba(240,161,74,.25); }
+        .r-icon.safe   { background:var(--safe-lo);  border:1px solid rgba(62,196,138,.2); }
+
+        .r-eyebrow { font-size:11px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase; color:var(--muted);margin-bottom:10px;position:relative;z-index:1; }
+        .r-title { font-family:'DM Serif Display',serif; font-size:44px;letter-spacing:-1.5px; margin-bottom:14px; position:relative;z-index:1; }
+        .r-title.danger { color:var(--accent); }
+        .r-title.warn   { color:var(--warn); }
+        .r-title.safe   { color:var(--safe); }
+        .r-desc { font-size:14px;color:var(--muted);line-height:1.75;font-weight:300; max-width:420px;margin:0 auto 36px; position:relative;z-index:1; }
+
+        .prob-wrap { max-width:340px;margin:0 auto;position:relative;z-index:1; }
+        .prob-meta { display:flex;justify-content:space-between; font-size:11px;color:var(--muted2);font-weight:500;margin-bottom:8px; }
+        .prob-track { height:6px;background:rgba(255,255,255,.07);border-radius:100px;overflow:hidden; }
+        .prob-fill { height:100%;border-radius:100px; }
+        .prob-fill.danger { background:linear-gradient(90deg,#c94030,var(--accent)); }
+        .prob-fill.warn   { background:linear-gradient(90deg,#d08030,var(--warn)); }
+        .prob-fill.safe   { background:linear-gradient(90deg,#2da870,var(--safe)); }
+        .prob-num { font-family:'DM Serif Display',serif; font-size:36px;letter-spacing:-1px;margin-top:14px; }
+        .prob-num.danger { color:var(--accent); }
+        .prob-num.warn   { color:var(--warn); }
+        .prob-num.safe   { color:var(--safe); }
+        .prob-num small { font-family:'DM Sans',sans-serif;font-size:14px;font-weight:400;color:var(--muted);letter-spacing:0; }
+
+        .r-stats { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px; }
+        .r-stat { background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px 22px; }
+        .r-stat-label { font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px; }
+        .r-stat-val { font-family:'DM Serif Display',serif;font-size:28px;letter-spacing:-.8px; }
+        .r-stat-sub { font-size:12px;color:var(--muted2);margin-top:2px; }
+
+        .flags-card { background:var(--surface);border:1px solid rgba(232,87,60,.18);border-radius:16px;padding:18px 22px;margin-bottom:10px; }
+        .flags-label { font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:12px; }
+        .flags-list { display:flex;flex-wrap:wrap;gap:8px; }
+        .flag-chip { background:var(--accent-lo);border:1px solid rgba(232,87,60,.18);color:var(--accent-hi); font-size:12px;font-weight:500;padding:5px 12px;border-radius:100px; }
+
+        .advice-card { background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;margin-bottom:10px; }
+        .advice-head { padding:20px 24px;border-bottom:1px solid var(--border); }
+        .advice-head h3 { font-family:'DM Serif Display',serif;font-size:19px;letter-spacing:-.4px;margin-bottom:4px; }
+        .advice-head p { font-size:13px;color:var(--muted);font-weight:300; }
+        .advice-row { display:flex;gap:16px;padding:16px 24px;border-bottom:1px solid var(--border);transition:background .15s; }
+        .advice-row:last-child { border-bottom:none; }
+        .advice-row:hover { background:rgba(255,255,255,.02); }
+        .advice-ico { width:36px;height:36px;flex-shrink:0;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px; }
+        .ico-red   { background:var(--accent-lo); }
+        .ico-green { background:var(--safe-lo); }
+        .ico-blue  { background:rgba(99,145,255,.1); }
+        .ico-warn  { background:var(--warn-lo); }
+        .advice-title { font-size:13px;font-weight:600;margin-bottom:4px; }
+        .advice-body  { font-size:12px;color:var(--muted);line-height:1.65;font-weight:300; }
+
+        .again-row { text-align:center;padding:20px 0 4px; }
+        .btn-again { display:inline-flex;align-items:center;gap:8px; background:var(--surface);border:1px solid var(--border-hi);color:var(--text); padding:11px 26px;border-radius:100px;text-decoration:none; font-size:13px;font-weight:500;transition:all .18s; }
+        .btn-again:hover { background:var(--accent);border-color:var(--accent);transform:translateY(-1px); }
+
+        @media(max-width:600px){
+            nav{padding:0 20px;}
+            .shell,.result-wrap{padding:32px 16px 60px;}
+            .card-section{padding:18px;}
+            .form-foot{padding:16px 18px;}
+            .row{grid-template-columns:1fr;}
+            .r-hero{padding:40px 20px 36px;}
+            .r-title{font-size:36px;}
+            .r-stats{grid-template-columns:1fr;}
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="/" class="logo">Diab<b>Check</b></a>
+    <a href="/" class="nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Home
+    </a>
+</nav>
+
+{% if result %}
+<div class="result-wrap">
+
+    {% set cls = 'danger' if result.risk_level == 'High' else ('warn' if result.risk_level == 'Moderate' else 'safe') %}
+    {% set icon = '⚠️' if result.risk_level == 'High' else ('🔶' if result.risk_level == 'Moderate' else '✅') %}
+
+    <div class="r-hero {{ cls }}">
+        <div class="r-icon {{ cls }}">{{ icon }}</div>
+        <div class="r-eyebrow">Screening result for {{ result.name }}</div>
+        <div class="r-title {{ cls }}">{{ result.risk_level }} Risk</div>
+        <p class="r-desc">
+            {% if result.risk_level == 'High' %}
+                Your responses suggest an elevated risk for early-stage diabetes. This is not a diagnosis — please consult a doctor soon.
+            {% elif result.risk_level == 'Moderate' %}
+                Some risk factors are present. We recommend monitoring your health and discussing with a doctor at your next visit.
+            {% else %}
+                Your responses suggest a low risk of early-stage diabetes. Keep up your healthy habits.
+            {% endif %}
+        </p>
+        <div class="prob-wrap">
+            <div class="prob-meta"><span>Low Risk</span><span>High Risk</span></div>
+            <div class="prob-track">
+                <div class="prob-fill {{ cls }}" style="width:{{ result.probability }}%"></div>
+            </div>
+            <div class="prob-num {{ cls }}">{{ result.probability }}<small>% risk score</small></div>
+        </div>
+    </div>
+
+    <div class="r-stats">
+        <div class="r-stat">
+            <div class="r-stat-label">Your BMI</div>
+            <div class="r-stat-val">{{ result.bmi }}</div>
+            <div class="r-stat-sub">{{ result.bmi_category }}</div>
+        </div>
+        <div class="r-stat">
+            <div class="r-stat-label">Risk Level</div>
+            <div class="r-stat-val" style="color:var(--{{ cls }})">{{ result.risk_level }}</div>
+            <div class="r-stat-sub">Based on your symptoms</div>
+        </div>
+    </div>
+
+    {% if result.extra_risk_flags %}
+    <div class="flags-card">
+        <div class="flags-label">Additional Risk Factors</div>
+        <div class="flags-list">
+            {% for flag in result.extra_risk_flags %}<span class="flag-chip">{{ flag }}</span>{% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="advice-card">
+        <div class="advice-head">
+            <h3>{% if result.risk_level == 'High' %}What to do next{% elif result.risk_level == 'Moderate' %}Steps to take{% else %}How to stay low risk{% endif %}</h3>
+            <p>{% if result.risk_level == 'High' %}Recommended steps for your high-risk result{% elif result.risk_level == 'Moderate' %}Moderate risk — monitor and improve{% else %}Maintain your health with these habits{% endif %}</p>
+        </div>
+
+        {% if result.risk_level == 'High' %}
+        <div class="advice-row"><div class="advice-ico ico-red">🏥</div><div><div class="advice-title">See a doctor as soon as possible</div><div class="advice-body">Book an appointment with your GP. Ask for an HbA1c or fasting blood glucose test — the standard tests to confirm or rule out diabetes.</div></div></div>
+        <div class="advice-row"><div class="advice-ico ico-red">🩸</div><div><div class="advice-title">Get a blood glucose test</div><div class="advice-body">A fasting glucose above 126 mg/dL on two separate occasions typically indicates diabetes. A simple lab test gives you accurate numbers.</div></div></div>
+        <div class="advice-row"><div class="advice-ico ico-green">🥗</div><div><div class="advice-title">Reduce sugar and refined carbs immediately</div><div class="advice-body">Cut sugary drinks, white rice and white bread. Switch to whole grains, vegetables, lean protein and healthy fats while waiting for your appointment.</div></div></div>
+        <div class="advice-row"><div class="advice-ico ico-green">🏃</div><div><div class="advice-title">Move — even 30 minutes a day helps</div><div class="advice-body">Regular physical activity improves insulin sensitivity. A brisk 30-minute walk daily can reduce your risk considerably over time.</div></div></div>
+        <div class="advice-row"><div class="advice-ico ico-blue">📋</div><div><div class="advice-title">Track your symptoms</div><div class="advice-body">Note when symptoms occur — frequent urination, thirst, fatigue, blurred vision — and share this record with your doctor for a more accurate diagnosis.</div></div></div>
+        {% elif result.risk_level == 'Moderate' %}
+        <div class="advice-row"><div class="advice-ico ico-warn">🩺</div><div><div class="advice-title">Mention this at your next doctor visit</div><div class="advice-body">You don't need to rush, but do bring up your symptoms at your next checkup. An HbA1c test once a year is a good idea at this risk level.</div></div></div>
+        <div class="advice-row"><div class="advice-ico ico-green">🥗</div><div><div class="advice-title">Improve your diet</div><div class="advice-body">Reduce sugary drinks and processed foods. Increase vegetables, whole grains and fibre. Small consistent changes matter more than drastic ones.</div></div></div>
+        <div class="advice-row"><div class="advice-ico ico-green">🏃</div><div><div class="advice-title">Increase physical activity</div><div class="advice-body">Aim for at least 150 minutes of moderate exercise per week. Even daily 20–30 minute walks make a measurable difference to blood sugar regulation.</div></div></div>
+        <div class="advice-row"><div class="advice-ico ico-blue">📊</div><div><div class="advice-title">Monitor your weight and BMI</div><div class="advice-body">Losing even 5–10% of body weight if you're overweight significantly reduces diabetes risk. Track monthly, not daily.</div></div></div>
+        {% else %}
+        <div class="advice-row"><div class="advice-ico ico-green">🥗</div><div><div class="advice-title">Keep eating a balanced diet</div><div class="advice-body">Continue with whole grains, vegetables, fruits and lean protein. Limit processed foods, sugary drinks and excessive refined carbohydrates.</div></div></div>
+        <div class="advice-row"><div class="advice-ico ico-green">🏃</div><div><div class="advice-title">Stay physically active</div><div class="advice-body">Aim for at least 150 minutes of moderate exercise per week. Regular activity is one of the best protections against type 2 diabetes.</div></div></div>
+        <div class="advice-row"><div class="advice-ico ico-blue">🩺</div><div><div class="advice-title">Get regular checkups</div><div class="advice-body">Even with low risk, annual checkups matter — especially with a family history. Catching changes early makes all the difference.</div></div></div>
+        <div class="advice-row"><div class="advice-ico ico-blue">😴</div><div><div class="advice-title">Prioritise sleep and manage stress</div><div class="advice-body">Poor sleep and chronic stress raise cortisol, which affects blood sugar over time. Aim for 7–8 hours of quality sleep per night.</div></div></div>
+        {% endif %}
+    </div>
+
+    <div class="again-row"><a href="/check" class="btn-again">← Screen again</a></div>
+</div>
+
+{% else %}
+<div class="shell">
+    <div class="pg-head">
+        <div class="pg-eyebrow"><span class="dot-pulse"></span>Risk Screening</div>
+        <h1>Tell us about<br><em>yourself</em></h1>
+        <p class="pg-sub">Answer honestly for the most accurate result. Takes about 2 minutes.</p>
+    </div>
+
+    {% if error %}<div class="err">⚠️ Something went wrong: {{ error }}</div>{% endif %}
+
+    <div class="card">
+        <form action="/predict" method="POST">
+
+            <!-- PERSONAL -->
+            <div class="card-section">
+                <div class="section-eyebrow">Personal Info</div>
+                <div class="row">
+                    <div class="fg"><label>Your Name</label><input type="text" name="name" placeholder="e.g. Aarav"></div>
+                    <div class="fg"><label>Age</label><input type="number" name="age" placeholder="e.g. 32" min="1" max="120" required></div>
+                </div>
+                <div class="row">
+                    <div class="fg">
+                        <label>Gender</label>
+                        <select name="gender" required>
+                            <option value="" disabled selected>Select gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                    <div class="fg">
+                        <label>Physical Activity</label>
+                        <select name="physical_activity" required>
+                            <option value="" disabled selected>Select level</option>
+                            <option value="Active">Active — exercise regularly</option>
+                            <option value="Moderate">Moderate — light activity</option>
+                            <option value="Inactive">Inactive — mostly sitting</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BODY -->
+            <div class="card-section">
+                <div class="section-eyebrow">Body Measurements</div>
+                <div class="row">
+                    <div class="fg">
+                        <label>Height</label>
+                        <div class="ht-group">
+                            <div class="ht-wrap"><input type="number" name="height_ft" placeholder="5" min="3" max="8" required><span class="ht-unit">ft</span></div>
+                            <div class="ht-wrap"><input type="number" name="height_in" placeholder="8" min="0" max="11" required><span class="ht-unit">in</span></div>
+                        </div>
+                        <span class="hint">Feet and inches separately</span>
+                    </div>
+                    <div class="fg">
+                        <label>Weight</label>
+                        <div class="ht-wrap"><input type="number" name="weight_kg" placeholder="70" min="20" max="300" step="0.1" required><span class="ht-unit">kg</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MEDICAL HISTORY -->
+            <div class="card-section">
+                <div class="section-eyebrow">Medical History</div>
+                <div class="row">
+                    <div class="fg">
+                        <label>High Blood Pressure</label>
+                        <select name="high_bp" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                    <div class="fg">
+                        <label>Family History of Diabetes</label>
+                        <select name="family_history" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="Yes">Yes — parent or sibling</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SYMPTOMS -->
+            <div class="card-section">
+                <div class="section-eyebrow">Symptoms</div>
+                <div class="row">
+                    <div class="fg">
+                        <label>Frequent Urination</label>
+                        <select name="frequent_urination" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="Yes">Yes — more than usual</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                    <div class="fg">
+                        <label>Excessive Thirst</label>
+                        <select name="excessive_thirst" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="Yes">Yes — constantly thirsty</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="fg">
+                        <label>Sudden Weight Loss</label>
+                        <select name="weight_loss" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="Yes">Yes — unexplained loss</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                    <div class="fg">
+                        <label>Fatigue / Weakness</label>
+                        <select name="fatigue" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="Yes">Yes — unusually tired</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="fg">
+                        <label>Visual Blurring</label>
+                        <select name="visual_blurring" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="Yes">Yes — vision feels blurry</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                    <div class="fg">
+                        <label>Itching</label>
+                        <select name="itching" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="Yes">Yes — unusual itching</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="fg">
+                        <label>Irritability</label>
+                        <select name="irritability" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="Yes">Yes — unusual irritability</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                    <div class="fg">
+                        <label>Muscle Weakness / Partial Paresis</label>
+                        <select name="partial_paresis" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="Yes">Yes — muscle weakness</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="fg">
+                        <label>Hair Loss (Alopecia)</label>
+                        <select name="alopecia" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="Yes">Yes — unusual hair loss</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                    <div class="fg">
+                        <label>Glucose Level <span class="opt-tag">Optional</span></label>
+                        <div class="ht-wrap"><input type="number" name="glucose" placeholder="e.g. 110" min="50" max="400"><span class="ht-unit">mg/dL</span></div>
+                        <span class="hint">Only if you have a recent lab result</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-foot">
+                <button type="submit" class="btn-submit">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    Analyse My Risk
+                </button>
+                <p class="form-note">🔒 Your data is never stored or shared</p>
+            </div>
+
+        </form>
+    </div>
+</div>
+{% endif %}
+
+</body>
+</html>

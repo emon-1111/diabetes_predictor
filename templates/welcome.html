@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DiabCheck — Early Diabetes Risk Screening</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Syne:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg:        #0d0d0f;
+            --bg2:       #131316;
+            --bg3:       #1a1a1f;
+            --border:    rgba(255,255,255,0.07);
+            --border2:   rgba(255,255,255,0.12);
+            --text:      #f0ede8;
+            --muted:     rgba(240,237,232,0.45);
+            --muted2:    rgba(240,237,232,0.25);
+            --red:       #e05c4b;
+            --red-dim:   rgba(224,92,75,0.15);
+            --red-glow:  rgba(224,92,75,0.25);
+            --green:     #3db87a;
+            --green-dim: rgba(61,184,122,0.12);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Syne', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 56px;
+            background: rgba(13,13,15,0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            color: var(--text);
+            letter-spacing: -0.5px;
+        }
+
+        .nav-logo span { color: var(--red); }
+
+        .nav-cta {
+            background: var(--red);
+            color: #fff;
+            padding: 10px 26px;
+            border-radius: 100px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            letter-spacing: 0.3px;
+            transition: all 0.2s;
+        }
+
+        .nav-cta:hover {
+            background: #c94a3a;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px var(--red-glow);
+        }
+
+        /* ── HERO ── */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 140px 56px 100px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-orb {
+            position: absolute;
+            top: -160px; right: -160px;
+            width: 700px; height: 700px;
+            background: radial-gradient(circle, rgba(224,92,75,0.12) 0%, transparent 65%);
+            pointer-events: none;
+        }
+
+        .hero-orb2 {
+            position: absolute;
+            bottom: -200px; left: -100px;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(61,184,122,0.06) 0%, transparent 65%);
+            pointer-events: none;
+        }
+
+        /* Subtle grid texture */
+        .hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+        }
+
+        .hero-content {
+            max-width: 700px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--red-dim);
+            color: var(--red);
+            border: 1px solid rgba(224,92,75,0.3);
+            padding: 7px 16px;
+            border-radius: 100px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 32px;
+            opacity: 0;
+            animation: fadeUp 0.6s 0.1s ease forwards;
+        }
+
+        .pulse-dot {
+            width: 6px; height: 6px;
+            background: var(--red);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.4); }
+        }
+
+        .hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(48px, 6.5vw, 84px);
+            line-height: 1.05;
+            letter-spacing: -2.5px;
+            color: var(--text);
+            margin-bottom: 28px;
+            opacity: 0;
+            animation: fadeUp 0.7s 0.2s ease forwards;
+        }
+
+        .hero h1 em {
+            font-style: italic;
+            color: var(--red);
+        }
+
+        .hero-sub {
+            font-size: 17px;
+            line-height: 1.75;
+            color: var(--muted);
+            max-width: 520px;
+            margin-bottom: 44px;
+            font-weight: 300;
+            opacity: 0;
+            animation: fadeUp 0.7s 0.3s ease forwards;
+        }
+
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            flex-wrap: wrap;
+            opacity: 0;
+            animation: fadeUp 0.7s 0.4s ease forwards;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--red);
+            color: #fff;
+            padding: 17px 36px;
+            border-radius: 100px;
+            font-size: 15px;
+            font-weight: 600;
+            text-decoration: none;
+            letter-spacing: 0.2px;
+            transition: all 0.25s;
+        }
+
+        .btn-primary:hover {
+            background: #c94a3a;
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px var(--red-glow);
+        }
+
+        .btn-primary svg { transition: transform 0.2s; }
+        .btn-primary:hover svg { transform: translateX(4px); }
+
+        .hero-note {
+            font-size: 13px;
+            color: var(--muted2);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(22px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── STATS ── */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stat {
+            padding: 48px 52px;
+            border-right: 1px solid var(--border);
+        }
+
+        .stat:last-child { border-right: none; }
+
+        .stat-number {
+            font-family: 'Playfair Display', serif;
+            font-size: 52px;
+            letter-spacing: -2px;
+            color: var(--text);
+            line-height: 1;
+            margin-bottom: 10px;
+        }
+
+        .stat-number span { color: var(--red); }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.6;
+            font-weight: 300;
+        }
+
+        /* ── ABOUT SECTION ── */
+        .section {
+            padding: 96px 56px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-tag {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: var(--red);
+            margin-bottom: 18px;
+        }
+
+        .section h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(34px, 4vw, 52px);
+            letter-spacing: -1.5px;
+            line-height: 1.1;
+            margin-bottom: 24px;
+        }
+
+        .section-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 72px;
+            align-items: start;
+        }
+
+        .section-text p {
+            font-size: 15px;
+            line-height: 1.85;
+            color: var(--muted);
+            margin-bottom: 16px;
+            font-weight: 300;
+        }
+
+        .section-text strong { color: var(--text); font-weight: 500; }
+
+        /* ── SYMPTOM CARDS ── */
+        .symptoms-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 36px;
+        }
+
+        .symptom-card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px 20px;
+            transition: border-color 0.2s, transform 0.2s, background 0.2s;
+            cursor: default;
+        }
+
+        .symptom-card:hover {
+            border-color: var(--red);
+            transform: translateY(-2px);
+            background: var(--bg3);
+        }
+
+        .symptom-icon {
+            font-size: 22px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .symptom-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .symptom-desc {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.55;
+        }
+
+        /* ── HOW IT WORKS ── */
+        .how-section {
+            background: var(--bg2);
+            padding: 96px 56px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 48px;
+            margin-top: 56px;
+        }
+
+        .step { position: relative; }
+
+        .step-number {
+            font-family: 'Playfair Display', serif;
+            font-size: 72px;
+            color: rgba(255,255,255,0.04);
+            line-height: 1;
+            margin-bottom: -12px;
+        }
+
+        .step-icon {
+            width: 42px; height: 42px;
+            background: var(--red-dim);
+            border: 1px solid rgba(224,92,75,0.25);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            margin-bottom: 16px;
+        }
+
+        .step-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 10px;
+        }
+
+        .step-desc {
+            font-size: 14px;
+            color: var(--muted);
+            line-height: 1.7;
+            font-weight: 300;
+        }
+
+        /* ── DISCLAIMER ── */
+        .disclaimer {
+            background: rgba(224,92,75,0.06);
+            border: 1px solid rgba(224,92,75,0.18);
+            border-radius: 16px;
+            padding: 24px 32px;
+            margin: 56px 56px 0;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .disclaimer-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+        .disclaimer-title { font-size: 13px; font-weight: 600; color: var(--red); margin-bottom: 6px; letter-spacing: 0.3px; }
+        .disclaimer-text { font-size: 13px; color: var(--muted); line-height: 1.65; }
+        .disclaimer-text strong { color: var(--text); font-weight: 500; }
+
+        /* ── CTA ── */
+        .cta-section {
+            padding: 96px 56px;
+            text-align: center;
+            border-top: 1px solid var(--border);
+        }
+
+        .cta-section h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(34px, 4vw, 56px);
+            letter-spacing: -1.5px;
+            margin-bottom: 16px;
+        }
+
+        .cta-section p {
+            font-size: 16px;
+            color: var(--muted);
+            margin-bottom: 40px;
+            font-weight: 300;
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            padding: 24px 56px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        footer p { font-size: 12px; color: var(--muted2); }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 768px) {
+            nav { padding: 16px 24px; }
+            .hero { padding: 110px 24px 70px; }
+            .stats { grid-template-columns: 1fr; }
+            .stat { border-right: none; border-bottom: 1px solid var(--border); padding: 36px 24px; }
+            .stat:last-child { border-bottom: none; }
+            .section { padding: 64px 24px; }
+            .section-grid { grid-template-columns: 1fr; gap: 48px; }
+            .symptoms-grid { grid-template-columns: 1fr; }
+            .how-section { padding: 64px 24px; }
+            .steps { grid-template-columns: 1fr; gap: 36px; }
+            .disclaimer { margin: 40px 24px 0; }
+            .cta-section { padding: 64px 24px; }
+            footer { padding: 20px 24px; flex-direction: column; gap: 8px; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-logo">Diab<span>Check</span></div>
+        <a href="/check" class="nav-cta">Start Screening →</a>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-orb"></div>
+        <div class="hero-orb2"></div>
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span class="pulse-dot"></span>
+                Free Screening Tool
+            </div>
+            <h1>Know your<br><em>diabetes risk</em><br>in 2 minutes.</h1>
+            <p class="hero-sub">
+                Answer a few simple questions about your health and symptoms.
+                Our machine learning model gives you an instant early-stage
+                diabetes risk assessment — no lab tests required.
+            </p>
+            <div class="hero-actions">
+                <a href="/check" class="btn-primary">
+                    Check My Risk
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                        <polyline points="12 5 19 12 12 19"/>
+                    </svg>
+                </a>
+                <span class="hero-note">🔒 No personal data stored</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- STATS -->
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-number">537<span>M</span></div>
+            <div class="stat-label">Adults worldwide living<br>with diabetes (2021)</div>
+        </div>
+        <div class="stat">
+            <div class="stat-number">1 in <span>2</span></div>
+            <div class="stat-label">People with diabetes<br>remain undiagnosed</div>
+        </div>
+        <div class="stat">
+            <div class="stat-number"><span>80</span>%</div>
+            <div class="stat-label">Of type 2 diabetes cases<br>are preventable</div>
+        </div>
+    </div>
+
+    <!-- ABOUT -->
+    <section class="section">
+        <div class="section-grid">
+            <div class="section-text">
+                <div class="section-tag">Understanding Diabetes</div>
+                <h2>What is diabetes and why does it matter?</h2>
+                <p>
+                    Diabetes is a chronic condition where your body cannot properly regulate
+                    blood sugar (glucose) levels. Left unmanaged, it leads to serious complications
+                    affecting your heart, kidneys, eyes, and nerves.
+                </p>
+                <p>
+                    <strong>Type 2 diabetes</strong> — the most common form — often develops
+                    gradually and can go unnoticed for years. Early detection is critical because
+                    with the right lifestyle changes, it can be delayed or even prevented.
+                </p>
+                <p>
+                    This tool screens for <strong>early-stage risk factors</strong> based on common
+                    symptoms — the same signals doctors look for in initial screenings.
+                </p>
+            </div>
+            <div>
+                <div class="section-tag">Common Symptoms</div>
+                <div class="symptoms-grid">
+                    <div class="symptom-card">
+                        <span class="symptom-icon">🚰</span>
+                        <div class="symptom-title">Frequent Urination</div>
+                        <div class="symptom-desc">Needing to urinate more than usual, especially at night</div>
+                    </div>
+                    <div class="symptom-card">
+                        <span class="symptom-icon">💧</span>
+                        <div class="symptom-title">Excessive Thirst</div>
+                        <div class="symptom-desc">Feeling constantly thirsty even after drinking fluids</div>
+                    </div>
+                    <div class="symptom-card">
+                        <span class="symptom-icon">😴</span>
+                        <div class="symptom-title">Unusual Fatigue</div>
+                        <div class="symptom-desc">Feeling unusually tired or lacking energy throughout the day</div>
+                    </div>
+                    <div class="symptom-card">
+                        <span class="symptom-icon">👁️</span>
+                        <div class="symptom-title">Blurred Vision</div>
+                        <div class="symptom-desc">Vision that becomes blurry or changes suddenly</div>
+                    </div>
+                    <div class="symptom-card">
+                        <span class="symptom-icon">⚖️</span>
+                        <div class="symptom-title">Unexplained Weight Loss</div>
+                        <div class="symptom-desc">Losing weight without trying or changing your diet</div>
+                    </div>
+                    <div class="symptom-card">
+                        <span class="symptom-icon">🧬</span>
+                        <div class="symptom-title">Family History</div>
+                        <div class="symptom-desc">Having a parent or sibling with diabetes raises your risk</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="how-section">
+        <div class="section-tag">How It Works</div>
+        <h2 style="font-family:'Playfair Display',serif; font-size:clamp(32px,4vw,48px); letter-spacing:-1.5px;">
+            Three steps to your<br>risk assessment.
+        </h2>
+        <div class="steps">
+            <div class="step">
+                <div class="step-number">01</div>
+                <div class="step-icon">📋</div>
+                <div class="step-title">Answer questions</div>
+                <div class="step-desc">Fill in basic details — your age, height, weight, and a few yes/no symptom questions. No lab tests needed.</div>
+            </div>
+            <div class="step">
+                <div class="step-number">02</div>
+                <div class="step-icon">🤖</div>
+                <div class="step-title">AI analysis</div>
+                <div class="step-desc">A logistic regression model trained on 520 real UCI patient records analyses your inputs instantly.</div>
+            </div>
+            <div class="step">
+                <div class="step-number">03</div>
+                <div class="step-icon">📊</div>
+                <div class="step-title">Get your result</div>
+                <div class="step-desc">See your calibrated risk probability and personalised next steps — whether low risk or high risk.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DISCLAIMER -->
+    <div class="disclaimer">
+        <div class="disclaimer-icon">⚠️</div>
+        <div>
+            <div class="disclaimer-title">Medical Disclaimer</div>
+            <div class="disclaimer-text">
+                This tool is for <strong>educational and informational purposes only</strong>.
+                It is not a medical diagnosis. Results should not replace professional medical advice,
+                diagnosis, or treatment. If you have any concerns, please consult a qualified healthcare professional.
+            </div>
+        </div>
+    </div>
+
+    <!-- CTA -->
+    <section class="cta-section">
+        <h2>Ready to check your risk?</h2>
+        <p>Takes about 2 minutes. Completely free. No sign-up required.</p>
+        <a href="/check" class="btn-primary" style="display:inline-flex;">
+            Start the Screening
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+            </svg>
+        </a>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2025 DiabCheck — Early Diabetes Risk Screening Tool</p>
+        <p>Built with Python, Flask & Machine Learning · For educational use only</p>
+    </footer>
+
+</body>
+</html>
